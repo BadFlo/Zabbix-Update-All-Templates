@@ -61,14 +61,48 @@ Next type url and token api
 | help                | Show all commands              |
 | template list       | Show all templates and ID      |
 | template update     | Update one template            |
-| template update all | Update all templates           |
-| backup create       | Create backup of one template  |
-| backup create all   | Create backup of all templates |
-| backup list         | Show list of all backups       |
-| backup restore      | Restore selected backup        |
-| backup delete       | Delete selected backup         |
-| about               | About script                   |
-| exit                | Close script                   |
+| template update all    | Update all templates                                  |
+| template update unused | Update templates not used by any host                 |
+| template changes       | Show changed used templates, pick which to update     |
+| backup create          | Create backup of one template                         |
+| backup create all      | Create backup of all templates                        |
+| backup create used     | Create backup of the templates used by hosts          |
+| backup list            | Show list of all backups                              |
+| backup restore         | Restore selected backup                               |
+| backup delete          | Delete selected backup                                |
+| backup cleanup         | Delete old backups, keeping the newest ones (asks)    |
+| about                  | About script                                          |
+| exit                   | Close script                                          |
+
+Ctrl-C at the `Command:` prompt (or Ctrl-D) closes the script like `exit`. Ctrl-C while a command
+runs stops that command and returns to the prompt; whatever it already did (templates imported,
+backup files written) is not rolled back.
+
+## Non-interactive switches
+
+| Switch                      | Effect                                                                 |
+|-----------------------------|------------------------------------------------------------------------|
+| `--update`                  | Update only the templates no host or host prototype uses               |
+| `--update --include-used`   | Update every template (the old `--update` behaviour)                   |
+| `--changes`                 | Diff each used template against upstream, then prompt for which to update |
+| `--diff-lines N`            | Diff lines printed per template with `--changes` (default 40, 0 = all) |
+| `--backup-used`             | Back up every template used by a host or host prototype                |
+| `--cleanup-backups KEEP`    | Delete all but the KEEP newest backups, without asking (KEEP >= 1)     |
+
+The switches combine and always run in this order: `--backup-used`, `--update`, `--changes`,
+`--cleanup-backups`. For example `--backup-used --update --cleanup-backups 5` backs up the used
+templates, updates the unused ones and then trims `backups/` to the 5 newest. "Newest" means the
+highest backup ID. `--backup-used` and `--cleanup-backups` on their own skip the upstream download.
+
+A template counts as used when a host, or a host prototype on a host's discovery rule, links it, directly
+or through another template. Host prototypes defined inside templates (VMware, the cloud templates...)
+do not count. A file holding several templates counts as used if any of them is.
+
+`--changes` compares the server's own export of each used template with the upstream file
+(ignoring `version` and `date`), so local edits on the server show up as `-` lines and would be
+overwritten by the update. Full diffs are written to `diffs/`. Before importing the picked
+templates it writes their current export to a new backup (`backup list` / `backup restore`).
+Without a terminal on stdin it only lists, it never prompts.
 
 ### License
 

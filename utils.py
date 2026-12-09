@@ -49,7 +49,7 @@ def zabbix_url(url):
 
 def get_file(filename):
     with open(filename, 'r', encoding='utf-8') as file:
-        data = yaml.safe_load(file)
+        data = yaml.load(file, Loader=getattr(yaml, 'CSafeLoader', yaml.SafeLoader))
         data = json.dumps(data)
         data = json.dumps(data)
         return data
